@@ -9,7 +9,12 @@ mais recente e coloque na pasta `mods` do seu perfil Forge 1.20.1 no ZalithLaunc
 ## Como jogar
 - **Domesticar:** botão direito num zumbi comum (adulto ou bebê) com **carne de porco crua**. Chance de 1 em 3 por carne.
 - Depois de domesticado ele ganha **30 de vida**, **4 de dano** e aparece com uma **espada de ferro**.
-- **Sentar / seguir:** botão direito com a mão vazia.
+- **Ficar / Seguir:** botão direito com a mão vazia (com bloco ou outro item na mão não funciona).
+- **Engrenagem:** botão direito com a engrenagem troca o modo: Neutro → Hostil → Pacífico.
+  - *Neutro:* te defende e ataca quem você atacar.
+  - *Hostil:* também caça sozinho monstros num raio de 16 blocos (menos creepers, endermans e piglins zumbis).
+  - *Pacífico:* não ataca ninguém, só te segue.
+- **Receita da engrenagem:** 1 barra de ferro no meio e 4 pepitas de ferro em cruz (em cima, embaixo e dos lados).
 - **Armadura:** botão direito com uma peça de armadura. A peça antiga cai no chão.
 - **Espada:** botão direito com outra espada para trocar.
 - **Tirar armaduras:** agachado + botão direito com a mão vazia.

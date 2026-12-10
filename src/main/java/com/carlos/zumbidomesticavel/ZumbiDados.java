@@ -44,6 +44,37 @@ public final class ZumbiDados {
         return d != null && d.equals(p.getUUID());
     }
 
+    // ---------------- Modos (engrenagem) ----------------
+    public enum Modo { NEUTRO, HOSTIL, PACIFICO }
+
+    private static final String MODO = "zd_modo";
+
+    public static Modo modo(Zombie z) {
+        String m = z.getPersistentData().getString(MODO);
+        try {
+            return m.isEmpty() ? Modo.NEUTRO : Modo.valueOf(m);
+        } catch (IllegalArgumentException e) {
+            return Modo.NEUTRO;
+        }
+    }
+
+    public static void setModo(Zombie z, Modo modo) {
+        z.getPersistentData().putString(MODO, modo.name());
+    }
+
+    /** Ordem da engrenagem: Neutro -> Hostil -> Pacífico -> Neutro */
+    public static Modo proximoModo(Modo atual) {
+        return switch (atual) {
+            case NEUTRO -> Modo.HOSTIL;
+            case HOSTIL -> Modo.PACIFICO;
+            case PACIFICO -> Modo.NEUTRO;
+        };
+    }
+
+    public static boolean pacifico(Zombie z) {
+        return modo(z) == Modo.PACIFICO;
+    }
+
     public static boolean sentado(Zombie z) {
         return z.getPersistentData().getBoolean(SENTADO);
     }

@@ -31,7 +31,7 @@ public class DefenderDonoGoal extends TargetGoal {
 
     @Override
     public boolean canUse() {
-        if (ZumbiDados.sentado(zumbi)) return false;
+        if (ZumbiDados.sentado(zumbi) || ZumbiDados.pacifico(zumbi)) return false;
         Player dono = ZumbiDados.donoOnline(zumbi);
         if (dono == null) return false;
         if (quemBateuNoDono) {
@@ -44,6 +44,12 @@ public class DefenderDonoGoal extends TargetGoal {
             if (ts == ultimoTimestamp) return false;
         }
         return ZumbiDados.podeAtacar(zumbi, alvo) && canAttack(alvo, TargetingConditions.DEFAULT);
+    }
+
+    @Override
+    public boolean canContinueToUse() {
+        if (ZumbiDados.sentado(zumbi) || ZumbiDados.pacifico(zumbi)) return false;
+        return super.canContinueToUse();
     }
 
     @Override

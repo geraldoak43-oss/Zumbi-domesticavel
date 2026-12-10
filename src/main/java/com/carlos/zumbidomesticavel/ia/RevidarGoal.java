@@ -17,9 +17,15 @@ public class RevidarGoal extends HurtByTargetGoal {
 
     @Override
     public boolean canUse() {
-        if (ZumbiDados.sentado(zumbi)) return false;
+        if (ZumbiDados.sentado(zumbi) || ZumbiDados.pacifico(zumbi)) return false;
         LivingEntity atacante = zumbi.getLastHurtByMob();
         if (atacante != null && !ZumbiDados.podeAtacar(zumbi, atacante)) return false;
         return super.canUse();
+    }
+
+    @Override
+    public boolean canContinueToUse() {
+        if (ZumbiDados.sentado(zumbi) || ZumbiDados.pacifico(zumbi)) return false;
+        return super.canContinueToUse();
     }
 }

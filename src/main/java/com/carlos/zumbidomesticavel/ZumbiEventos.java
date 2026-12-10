@@ -3,6 +3,7 @@ package com.carlos.zumbidomesticavel;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.carlos.zumbidomesticavel.ia.CacarMonstrosGoal;
 import com.carlos.zumbidomesticavel.ia.DefenderDonoGoal;
 import com.carlos.zumbidomesticavel.ia.RevidarGoal;
 import com.carlos.zumbidomesticavel.ia.SeguirDonoGoal;
@@ -76,8 +77,13 @@ public class ZumbiEventos {
         return item.is(Items.PORKCHOP) || item.is(Items.COOKED_PORKCHOP) || item.is(Items.ROTTEN_FLESH);
     }
 
+    private static boolean ehEngrenagem(ItemStack item) {
+        return item.is(ZumbiDomesticavel.ENGRENAGEM.get());
+    }
+
     private static boolean itemRelevante(ItemStack item) {
-        return ehCarne(item) || item.getItem() instanceof ArmorItem || item.getItem() instanceof SwordItem;
+        return ehCarne(item) || ehEngrenagem(item)
+            || item.getItem() instanceof ArmorItem || item.getItem() instanceof SwordItem;
     }
 
     private InteractionResult tratarClique(Zombie zumbi, Player jogador, ItemStack item) {
@@ -95,6 +101,21 @@ public class ZumbiEventos {
 
         // Zumbi de outra pessoa: não faz nada
         if (!ZumbiDados.ehDono(zumbi, jogador)) return InteractionResult.PASS;
+
+        // Engrenagem: troca o modo (Neutro -> Hostil -> Pacífico -> Neutro)
+        if (ehEngrenagem(item)) {
+            ZumbiDados.Modo novo = ZumbiDados.proximoModo(ZumbiDados.modo(zumbi));
+            ZumbiDados.setModo(zumbi, novo);
+            if (novo == ZumbiDados.Modo.PACIFICO) zumbi.setTarget(null);
+            String texto = switch (novo) {
+                case NEUTRO -> "§eModo: Neutro";
+                case HOSTIL -> "§cModo: Hostil";
+                case PACIFICO -> "§aModo: Pacífico";
+            };
+            jogador.displayClientMessage(Component.literal(texto), true);
+            zumbi.playSound(SoundEvents.STONE_BUTTON_CLICK_ON, 0.6F, 1.0F);
+            return InteractionResult.SUCCESS;
+        }
 
         // Curar
         if (ehCarne(item)) {
@@ -119,18 +140,18 @@ public class ZumbiEventos {
             return InteractionResult.SUCCESS;
         }
 
-        // Mão vazia
+        // Mão vazia (só funciona com a mão livre; com bloco ou outro item na mão não faz nada)
         if (item.isEmpty()) {
             if (jogador.isShiftKeyDown()) {
                 tirarArmaduras(zumbi);
             } else {
-                boolean sentar = !ZumbiDados.sentado(zumbi);
-                ZumbiDados.setSentado(zumbi, sentar);
-                if (sentar) {
+                boolean ficar = !ZumbiDados.sentado(zumbi);
+                ZumbiDados.setSentado(zumbi, ficar);
+                if (ficar) {
                     zumbi.getNavigation().stop();
                     zumbi.setTarget(null);
                 }
-                jogador.displayClientMessage(Component.literal(sentar ? "§eZumbi: sentado" : "§aZumbi: te seguindo"), true);
+                jogador.displayClientMessage(Component.literal(ficar ? "§eZumbi: Ficar" : "§aZumbi: Seguir"), true);
             }
             return InteractionResult.SUCCESS;
         }
@@ -219,6 +240,7 @@ public class ZumbiEventos {
         zumbi.targetSelector.addGoal(1, new DefenderDonoGoal(zumbi, true));
         zumbi.targetSelector.addGoal(2, new DefenderDonoGoal(zumbi, false));
         zumbi.targetSelector.addGoal(3, new RevidarGoal(zumbi));
+        zumbi.targetSelector.addGoal(4, new CacarMonstrosGoal(zumbi));
 
         zumbi.setPersistenceRequired();
         zumbi.setCanPickUpLoot(false);
