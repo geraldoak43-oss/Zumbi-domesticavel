@@ -1,0 +1,267 @@
+package com.carlos.zumbidomesticavel;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import com.carlos.zumbidomesticavel.ia.DefenderDonoGoal;
+import com.carlos.zumbidomesticavel.ia.RevidarGoal;
+import com.carlos.zumbidomesticavel.ia.SeguirDonoGoal;
+import com.carlos.zumbidomesticavel.ia.SentarGoal;
+
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.MoveThroughVillageGoal;
+import net.minecraft.world.entity.ai.goal.RemoveBlockGoal;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
+import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.animal.SnowGolem;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SwordItem;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
+import net.minecraftforge.event.entity.living.LivingConversionEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+
+public class ZumbiEventos {
+
+    private static final double VIDA = 30.0D;
+    private static final double DANO = 4.0D;
+    private static final EquipmentSlot[] ARMADURA = {
+        EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+    };
+
+    // ------------------------------------------------------------------
+    // Clique com o botão direito no zumbi
+    // ------------------------------------------------------------------
+    @SubscribeEvent
+    public void aoInteragir(PlayerInteractEvent.EntityInteract ev) {
+        if (ev.getHand() != InteractionHand.MAIN_HAND) return;
+        if (!ZumbiDados.ehZumbiComum(ev.getTarget())) return;
+
+        Zombie zumbi = (Zombie) ev.getTarget();
+        Player jogador = ev.getEntity();
+        ItemStack item = ev.getItemStack();
+
+        if (ev.getLevel().isClientSide()) {
+            // No lado do jogador: impede comer a carne / vestir a armadura no próprio jogador
+            if (itemRelevante(item)) {
+                ev.setCanceled(true);
+                ev.setCancellationResult(InteractionResult.SUCCESS);
+            }
+            return;
+        }
+
+        InteractionResult resultado = tratarClique(zumbi, jogador, item);
+        if (resultado != InteractionResult.PASS || itemRelevante(item)) {
+            ev.setCanceled(true);
+            ev.setCancellationResult(resultado == InteractionResult.PASS ? InteractionResult.SUCCESS : resultado);
+        }
+    }
+
+    private static boolean ehCarne(ItemStack item) {
+        return item.is(Items.PORKCHOP) || item.is(Items.COOKED_PORKCHOP) || item.is(Items.ROTTEN_FLESH);
+    }
+
+    private static boolean itemRelevante(ItemStack item) {
+        return ehCarne(item) || item.getItem() instanceof ArmorItem || item.getItem() instanceof SwordItem;
+    }
+
+    private InteractionResult tratarClique(Zombie zumbi, Player jogador, ItemStack item) {
+        // Zumbi selvagem: só a carne de porco crua faz algo
+        if (!ZumbiDados.domesticado(zumbi)) {
+            if (!item.is(Items.PORKCHOP)) return InteractionResult.PASS;
+            gastar(jogador, item);
+            if (zumbi.getRandom().nextInt(3) == 0) {
+                domesticar(zumbi, jogador);
+            } else {
+                particulas(zumbi, ParticleTypes.SMOKE, 7);
+            }
+            return InteractionResult.SUCCESS;
+        }
+
+        // Zumbi de outra pessoa: não faz nada
+        if (!ZumbiDados.ehDono(zumbi, jogador)) return InteractionResult.PASS;
+
+        // Curar
+        if (ehCarne(item)) {
+            if (zumbi.getHealth() < zumbi.getMaxHealth()) {
+                float cura = item.is(Items.COOKED_PORKCHOP) ? 8.0F : 4.0F;
+                zumbi.heal(cura);
+                gastar(jogador, item);
+                particulas(zumbi, ParticleTypes.HEART, 3);
+            }
+            return InteractionResult.SUCCESS;
+        }
+
+        // Armadura
+        if (item.getItem() instanceof ArmorItem armadura) {
+            trocarEquipamento(zumbi, jogador, item, armadura.getEquipmentSlot());
+            return InteractionResult.SUCCESS;
+        }
+
+        // Espada
+        if (item.getItem() instanceof SwordItem) {
+            trocarEquipamento(zumbi, jogador, item, EquipmentSlot.MAINHAND);
+            return InteractionResult.SUCCESS;
+        }
+
+        // Mão vazia
+        if (item.isEmpty()) {
+            if (jogador.isShiftKeyDown()) {
+                tirarArmaduras(zumbi);
+            } else {
+                boolean sentar = !ZumbiDados.sentado(zumbi);
+                ZumbiDados.setSentado(zumbi, sentar);
+                if (sentar) {
+                    zumbi.getNavigation().stop();
+                    zumbi.setTarget(null);
+                }
+                jogador.displayClientMessage(Component.literal(sentar ? "§eZumbi: sentado" : "§aZumbi: te seguindo"), true);
+            }
+            return InteractionResult.SUCCESS;
+        }
+
+        return InteractionResult.PASS;
+    }
+
+    private void domesticar(Zombie zumbi, Player jogador) {
+        ZumbiDados.setDono(zumbi, jogador.getUUID());
+        ZumbiDados.setSentado(zumbi, false);
+
+        definirAtributo(zumbi.getAttribute(Attributes.MAX_HEALTH), VIDA);
+        definirAtributo(zumbi.getAttribute(Attributes.ATTACK_DAMAGE), DANO);
+        definirAtributo(zumbi.getAttribute(Attributes.SPAWN_REINFORCEMENTS_CHANCE), 0.0D);
+        zumbi.setHealth(zumbi.getMaxHealth());
+
+        // Aparece com uma espada de ferro (se já não tiver uma espada)
+        if (!(zumbi.getMainHandItem().getItem() instanceof SwordItem)) {
+            if (!zumbi.getMainHandItem().isEmpty()) {
+                zumbi.spawnAtLocation(zumbi.getMainHandItem().copy());
+            }
+            zumbi.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+            zumbi.setDropChance(EquipmentSlot.MAINHAND, 0.0F);
+        }
+
+        zumbi.setTarget(null);
+        aplicarIA(zumbi);
+
+        particulas(zumbi, ParticleTypes.HEART, 7);
+        jogador.displayClientMessage(Component.literal("§aZumbi domesticado!"), true);
+    }
+
+    private static void definirAtributo(AttributeInstance atributo, double valor) {
+        if (atributo != null) atributo.setBaseValue(valor);
+    }
+
+    private void trocarEquipamento(Zombie zumbi, Player jogador, ItemStack item, EquipmentSlot slot) {
+        ItemStack antigo = zumbi.getItemBySlot(slot);
+        if (!antigo.isEmpty()) {
+            zumbi.spawnAtLocation(antigo.copy());
+        }
+        ItemStack novo = item.copy();
+        novo.setCount(1);
+        zumbi.setItemSlot(slot, novo);
+        zumbi.setDropChance(slot, 2.0F); // sempre dropa quando ele morrer
+        gastar(jogador, item);
+        zumbi.playSound(SoundEvents.ARMOR_EQUIP_GENERIC, 1.0F, 1.0F);
+    }
+
+    private void tirarArmaduras(Zombie zumbi) {
+        boolean tirouAlgo = false;
+        for (EquipmentSlot slot : ARMADURA) {
+            ItemStack peca = zumbi.getItemBySlot(slot);
+            if (!peca.isEmpty()) {
+                zumbi.spawnAtLocation(peca.copy());
+                zumbi.setItemSlot(slot, ItemStack.EMPTY);
+                tirouAlgo = true;
+            }
+        }
+        if (tirouAlgo) zumbi.playSound(SoundEvents.ARMOR_EQUIP_GENERIC, 1.0F, 0.8F);
+    }
+
+    private static void gastar(Player jogador, ItemStack item) {
+        if (!jogador.getAbilities().instabuild) item.shrink(1);
+    }
+
+    private static void particulas(Zombie zumbi, ParticleOptions tipo, int quantidade) {
+        if (zumbi.level() instanceof ServerLevel nivel) {
+            nivel.sendParticles(tipo, zumbi.getX(), zumbi.getY() + zumbi.getBbHeight() * 0.8D, zumbi.getZ(),
+                quantidade, 0.4D, 0.4D, 0.4D, 0.02D);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // IA do zumbi domesticado
+    // ------------------------------------------------------------------
+    private static void aplicarIA(Zombie zumbi) {
+        // Tira todos os alvos normais (jogadores, aldeões, golens, tartarugas)
+        removerGoals(zumbi.targetSelector.getAvailableGoals(), zumbi, true);
+        // Tira "ir pra vila" e "quebrar ovo de tartaruga"
+        removerGoals(zumbi.goalSelector.getAvailableGoals(), zumbi, false);
+
+        zumbi.goalSelector.addGoal(1, new SentarGoal(zumbi));
+        zumbi.goalSelector.addGoal(3, new SeguirDonoGoal(zumbi, 1.2D, 10.0F, 2.0F));
+
+        zumbi.targetSelector.addGoal(1, new DefenderDonoGoal(zumbi, true));
+        zumbi.targetSelector.addGoal(2, new DefenderDonoGoal(zumbi, false));
+        zumbi.targetSelector.addGoal(3, new RevidarGoal(zumbi));
+
+        zumbi.setPersistenceRequired();
+        zumbi.setCanPickUpLoot(false);
+    }
+
+    private static void removerGoals(java.util.Set<WrappedGoal> goals, Zombie zumbi, boolean alvos) {
+        List<Goal> remover = new ArrayList<>();
+        for (WrappedGoal w : goals) {
+            Goal g = w.getGoal();
+            if (alvos || g instanceof MoveThroughVillageGoal || g instanceof RemoveBlockGoal) {
+                remover.add(g);
+            }
+        }
+        for (Goal g : remover) {
+            if (alvos) zumbi.targetSelector.removeGoal(g);
+            else zumbi.goalSelector.removeGoal(g);
+        }
+    }
+
+    /** Toda vez que um zumbi domesticado carrega no mundo, a IA dele é refeita. */
+    @SubscribeEvent
+    public void aoEntrarNoMundo(EntityJoinLevelEvent ev) {
+        if (ev.getLevel().isClientSide()) return;
+        if (ZumbiDados.ehZumbiComum(ev.getEntity()) && ZumbiDados.domesticado(ev.getEntity())) {
+            aplicarIA((Zombie) ev.getEntity());
+        }
+    }
+
+    /** Zumbi domesticado não vira afogado. */
+    @SubscribeEvent
+    public void aoConverter(LivingConversionEvent.Pre ev) {
+        if (ZumbiDados.domesticado(ev.getEntity())) {
+            ev.setCanceled(true);
+            ev.setConversionTimer(300);
+        }
+    }
+
+    /** Golem de ferro e de neve não atacam o zumbi domesticado. */
+    @SubscribeEvent
+    public void aoMudarAlvo(LivingChangeTargetEvent ev) {
+        if ((ev.getEntity() instanceof IronGolem || ev.getEntity() instanceof SnowGolem)
+                && ZumbiDados.domesticado(ev.getNewTarget())) {
+            ev.setCanceled(true);
+        }
+    }
+}
