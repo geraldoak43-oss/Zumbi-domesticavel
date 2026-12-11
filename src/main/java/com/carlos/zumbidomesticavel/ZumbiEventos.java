@@ -169,15 +169,6 @@ public class ZumbiEventos {
         definirAtributo(zumbi.getAttribute(Attributes.SPAWN_REINFORCEMENTS_CHANCE), 0.0D);
         zumbi.setHealth(zumbi.getMaxHealth());
 
-        // Aparece com uma espada de ferro (se já não tiver uma espada)
-        if (!(zumbi.getMainHandItem().getItem() instanceof SwordItem)) {
-            if (!zumbi.getMainHandItem().isEmpty()) {
-                zumbi.spawnAtLocation(zumbi.getMainHandItem().copy());
-            }
-            zumbi.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
-            zumbi.setDropChance(EquipmentSlot.MAINHAND, 0.0F);
-        }
-
         zumbi.setTarget(null);
         aplicarIA(zumbi);
 
