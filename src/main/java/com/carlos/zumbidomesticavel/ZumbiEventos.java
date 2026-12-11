@@ -34,6 +34,7 @@ import net.minecraft.world.item.SwordItem;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
 import net.minecraftforge.event.entity.living.LivingConversionEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
@@ -58,8 +59,9 @@ public class ZumbiEventos {
         ItemStack item = ev.getItemStack();
 
         if (ev.getLevel().isClientSide()) {
-            // No lado do jogador: impede comer a carne / vestir a armadura no próprio jogador
-            if (itemRelevante(item)) {
+            // No lado do jogador: impede comer a carne / vestir a armadura / usar o item da mão.
+            // O zumbi domesticado brilha, então dá pra reconhecer ele aqui pelo contorno.
+            if (itemRelevante(item) || zumbi.isCurrentlyGlowing()) {
                 ev.setCanceled(true);
                 ev.setCancellationResult(InteractionResult.SUCCESS);
             }
@@ -106,6 +108,7 @@ public class ZumbiEventos {
         if (ehEngrenagem(item)) {
             ZumbiDados.Modo novo = ZumbiDados.proximoModo(ZumbiDados.modo(zumbi));
             ZumbiDados.setModo(zumbi, novo);
+            ZumbiContorno.aplicar(zumbi);
             if (novo == ZumbiDados.Modo.PACIFICO) zumbi.setTarget(null);
             String texto = switch (novo) {
                 case NEUTRO -> "§eModo: Neutro";
@@ -140,23 +143,21 @@ public class ZumbiEventos {
             return InteractionResult.SUCCESS;
         }
 
-        // Mão vazia (só funciona com a mão livre; com bloco ou outro item na mão não faz nada)
-        if (item.isEmpty()) {
-            if (jogador.isShiftKeyDown()) {
-                tirarArmaduras(zumbi);
-            } else {
-                boolean ficar = !ZumbiDados.sentado(zumbi);
-                ZumbiDados.setSentado(zumbi, ficar);
-                if (ficar) {
-                    zumbi.getNavigation().stop();
-                    zumbi.setTarget(null);
-                }
-                jogador.displayClientMessage(Component.literal(ficar ? "§eZumbi: Ficar" : "§aZumbi: Seguir"), true);
-            }
+        // Agachado + mão vazia: tira as armaduras
+        if (item.isEmpty() && jogador.isShiftKeyDown()) {
+            tirarArmaduras(zumbi);
             return InteractionResult.SUCCESS;
         }
 
-        return InteractionResult.PASS;
+        // Qualquer outra coisa (mão vazia, bloco ou item comum): Ficar / Seguir
+        boolean ficar = !ZumbiDados.sentado(zumbi);
+        ZumbiDados.setSentado(zumbi, ficar);
+        if (ficar) {
+            zumbi.getNavigation().stop();
+            zumbi.setTarget(null);
+        }
+        jogador.displayClientMessage(Component.literal(ficar ? "§eZumbi: Ficar" : "§aZumbi: Seguir"), true);
+        return InteractionResult.SUCCESS;
     }
 
     private void domesticar(Zombie zumbi, Player jogador) {
@@ -244,6 +245,7 @@ public class ZumbiEventos {
 
         zumbi.setPersistenceRequired();
         zumbi.setCanPickUpLoot(false);
+        ZumbiContorno.aplicar(zumbi);
     }
 
     private static void removerGoals(java.util.Set<WrappedGoal> goals, Zombie zumbi, boolean alvos) {
@@ -266,6 +268,14 @@ public class ZumbiEventos {
         if (ev.getLevel().isClientSide()) return;
         if (ZumbiDados.ehZumbiComum(ev.getEntity()) && ZumbiDados.domesticado(ev.getEntity())) {
             aplicarIA((Zombie) ev.getEntity());
+        }
+    }
+
+    /** Quando o zumbi domesticado morre, sai do time de cor (limpeza). */
+    @SubscribeEvent
+    public void aoMorrer(LivingDeathEvent ev) {
+        if (!ev.getEntity().level().isClientSide() && ZumbiDados.domesticado(ev.getEntity())) {
+            ZumbiContorno.remover((Zombie) ev.getEntity());
         }
     }
 
