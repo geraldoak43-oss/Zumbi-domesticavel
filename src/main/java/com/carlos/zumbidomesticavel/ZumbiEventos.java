@@ -9,6 +9,8 @@ import com.carlos.zumbidomesticavel.ia.RevidarGoal;
 import com.carlos.zumbidomesticavel.ia.SeguirDonoGoal;
 import com.carlos.zumbidomesticavel.ia.SentarGoal;
 
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -28,6 +30,7 @@ import net.minecraft.world.entity.animal.SnowGolem;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SwordItem;
@@ -84,17 +87,19 @@ public class ZumbiEventos {
     }
 
     private static boolean itemRelevante(ItemStack item) {
-        return ehCarne(item) || ehEngrenagem(item)
+        return ehCarne(item) || ehEngrenagem(item) || item.is(Items.BEDROCK)
             || item.getItem() instanceof ArmorItem || item.getItem() instanceof SwordItem;
     }
 
     private InteractionResult tratarClique(Zombie zumbi, Player jogador, ItemStack item) {
         // Zumbi selvagem: só a carne de porco crua faz algo
         if (!ZumbiDados.domesticado(zumbi)) {
-            if (!item.is(Items.PORKCHOP)) return InteractionResult.PASS;
+            boolean especial = item.is(Items.BEDROCK);
+            if (!item.is(Items.PORKCHOP) && !especial) return InteractionResult.PASS;
             gastar(jogador, item);
-            if (zumbi.getRandom().nextInt(3) == 0) {
+            if (especial || zumbi.getRandom().nextInt(3) == 0) {
                 domesticar(zumbi, jogador);
+                if (especial) equiparEspecial(zumbi);
             } else {
                 particulas(zumbi, ParticleTypes.SMOKE, 7);
             }
@@ -174,6 +179,39 @@ public class ZumbiEventos {
 
         particulas(zumbi, ParticleTypes.HEART, 7);
         jogador.displayClientMessage(Component.literal("§aZumbi domesticado!"), true);
+    }
+
+    private static ItemStack encantado(Item base, Object... pares) {
+        ItemStack pilha = new ItemStack(base);
+        CompoundTag tag = pilha.getOrCreateTag();
+        tag.putBoolean("Unbreakable", true);
+        ListTag lista = new ListTag();
+        for (int i = 0; i < pares.length; i += 2) {
+            CompoundTag e = new CompoundTag();
+            e.putString("id", "minecraft:" + pares[i]);
+            e.putShort("lvl", ((Integer) pares[i + 1]).shortValue());
+            lista.add(e);
+        }
+        tag.put("Enchantments", lista);
+        return pilha;
+    }
+
+    private static void equiparEspecial(Zombie zumbi) {
+        zumbi.setItemSlot(EquipmentSlot.HEAD, encantado(Items.NETHERITE_HELMET,
+            "protection", 999, "respiration", 999, "aqua_affinity", 999, "unbreaking", 999, "mending", 999));
+        zumbi.setItemSlot(EquipmentSlot.CHEST, encantado(Items.NETHERITE_CHESTPLATE,
+            "protection", 999, "unbreaking", 999, "mending", 999));
+        zumbi.setItemSlot(EquipmentSlot.LEGS, encantado(Items.NETHERITE_LEGGINGS,
+            "protection", 999, "swift_sneak", 999, "unbreaking", 999, "mending", 999));
+        zumbi.setItemSlot(EquipmentSlot.FEET, encantado(Items.NETHERITE_BOOTS,
+            "protection", 999, "feather_falling", 999, "frost_walker", 999, "depth_strider", 999,
+            "soul_speed", 999, "unbreaking", 999, "mending", 999));
+        zumbi.setItemSlot(EquipmentSlot.MAINHAND, encantado(Items.NETHERITE_SWORD,
+            "sharpness", 999, "smite", 999, "bane_of_arthropods", 999, "fire_aspect", 999, "looting", 10,
+            "sweeping", 999, "knockback", 999, "unbreaking", 999, "mending", 999));
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            if (slot != EquipmentSlot.OFFHAND) zumbi.setDropChance(slot, 0.0F);
+        }
     }
 
     private static void definirAtributo(AttributeInstance atributo, double valor) {
