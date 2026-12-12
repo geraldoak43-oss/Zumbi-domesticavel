@@ -40,6 +40,8 @@ import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
 import net.minecraftforge.event.entity.living.LivingConversionEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
@@ -95,6 +97,7 @@ public class ZumbiEventos {
 
     private static boolean itemRelevante(ItemStack item) {
         return ehCarne(item) || ehCarneCrua(item) || ehEngrenagem(item) || item.is(Items.BEDROCK)
+            || item.is(ZumbiDomesticavel.ESTRELA.get())
             || item.getItem() instanceof ArmorItem || item.getItem() instanceof SwordItem;
     }
 
@@ -115,6 +118,22 @@ public class ZumbiEventos {
 
         // Zumbi de outra pessoa: não faz nada
         if (!ZumbiDados.ehDono(zumbi, jogador)) return InteractionResult.PASS;
+
+        // Durante a transformação ele não responde a nada
+        if (ZumbiTransformacao.emAndamento(zumbi)) return InteractionResult.SUCCESS;
+
+        // Estrela do General: transforma o zumbi no Zumbi General
+        if (item.is(ZumbiDomesticavel.ESTRELA.get())) {
+            if (zumbi instanceof ZumbiGeneral) {
+                jogador.displayClientMessage(Component.literal("§cEle já é um General!"), true);
+            } else if (zumbi.isBaby()) {
+                jogador.displayClientMessage(Component.literal("§cSó um zumbi adulto pode virar General."), true);
+            } else {
+                gastar(jogador, item);
+                ZumbiTransformacao.iniciar(zumbi);
+            }
+            return InteractionResult.SUCCESS;
+        }
 
         // Engrenagem: troca o modo (Neutro -> Hostil -> Pacífico -> Neutro)
         if (ehEngrenagem(item)) {
@@ -307,11 +326,60 @@ public class ZumbiEventos {
         }
     }
 
-    /** Quando o zumbi domesticado morre, sai do time de cor (limpeza). */
+    private static final int MAX_REVIVER = 2;
+    private static final double DISTANCIA_GENERAL = 48.0D;
+
+    /**
+     * Quando o zumbi domesticado morre: se houver um General vivo do mesmo dono por perto,
+     * ele ressurge (até 2 vezes). Senão, sai do time de cor (limpeza).
+     */
     @SubscribeEvent
     public void aoMorrer(LivingDeathEvent ev) {
-        if (!ev.getEntity().level().isClientSide() && ZumbiDados.domesticado(ev.getEntity())) {
-            ZumbiContorno.remover((Zombie) ev.getEntity());
+        if (ev.getEntity().level().isClientSide() || !ZumbiDados.domesticado(ev.getEntity())) return;
+        Zombie z = (Zombie) ev.getEntity();
+
+        if (!(z instanceof ZumbiGeneral)
+                && !ev.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && !ZumbiTransformacao.emAndamento(z)
+                && z.getPersistentData().getInt("zd_revivido") < MAX_REVIVER
+                && temGeneralPorPerto(z)) {
+            int vezes = z.getPersistentData().getInt("zd_revivido") + 1;
+            z.getPersistentData().putInt("zd_revivido", vezes);
+            ev.setCanceled(true);
+            z.setHealth(z.getMaxHealth());
+            z.clearFire();
+            z.removeAllEffects();
+            z.setTarget(null);
+            z.level().broadcastEntityEvent(z, (byte) 35); // efeito do totem
+            if (z.level() instanceof ServerLevel nivel) {
+                nivel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, z.getX(), z.getY() + 1.0D, z.getZ(),
+                    30, 0.4D, 0.8D, 0.4D, 0.05D);
+            }
+            Player dono = ZumbiDados.donoOnline(z);
+            if (dono != null) {
+                dono.displayClientMessage(Component.literal("§6Um zumbi ressurgiu pelo General! (" + vezes + "/" + MAX_REVIVER + ")"), true);
+            }
+            return;
+        }
+
+        ZumbiContorno.remover(z);
+    }
+
+    private static boolean temGeneralPorPerto(Zombie z) {
+        UUID dono = ZumbiDados.dono(z);
+        if (dono == null) return false;
+        List<ZumbiGeneral> generais = z.level().getEntitiesOfClass(ZumbiGeneral.class,
+            z.getBoundingBox().inflate(DISTANCIA_GENERAL),
+            g -> g.isAlive() && dono.equals(ZumbiDados.dono(g)) && !ZumbiTransformacao.emAndamento(g));
+        return !generais.isEmpty();
+    }
+
+    /** Roda a animação de transformação dos zumbis que estão virando General. */
+    @SubscribeEvent
+    public void aoTique(LivingEvent.LivingTickEvent ev) {
+        if (ev.getEntity() instanceof Zombie z && !z.level().isClientSide()
+                && z.getPersistentData().contains("zd_transf")) {
+            ZumbiTransformacao.tick(z);
         }
     }
 

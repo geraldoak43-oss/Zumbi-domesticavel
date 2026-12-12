@@ -22,7 +22,7 @@ public final class ZumbiDados {
 
     /** Só o zumbi comum (adulto ou bebê). Husk, afogado e zumbi aldeão ficam de fora. */
     public static boolean ehZumbiComum(Entity e) {
-        return e instanceof Zombie && e.getType() == EntityType.ZOMBIE;
+        return e instanceof Zombie && (e.getType() == EntityType.ZOMBIE || e instanceof ZumbiGeneral);
     }
 
     @Nullable
