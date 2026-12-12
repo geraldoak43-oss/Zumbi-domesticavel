@@ -7,7 +7,7 @@ Abra a aba **Releases** (lado direito da página do repositório), baixe o arqui
 mais recente e coloque na pasta `mods` do seu perfil Forge 1.20.1 no ZalithLauncher.
 
 ## Como jogar
-- **Domesticar:** botão direito num zumbi comum (adulto ou bebê) com **carne de porco crua**. Chance de 1 em 3 por carne.
+- **Domesticar:** botão direito num zumbi comum (adulto ou bebê) com **carne de porco, de vaca ou de galinha crua**. Chance de 1 em 3 por carne.
 - Depois de domesticado ele ganha **30 de vida**, **4 de dano**.
 - **Ficar / Seguir:** botão direito com a mão vazia ou segurando qualquer bloco/item. Só não funciona com armaduras, espadas, a engrenagem e as carnes, que têm outra função.
 - **Contorno:** o zumbi domesticado brilha e dá pra ver ele através das paredes. A cor mostra o modo: amarelo (Neutro), vermelho (Hostil), verde (Pacífico).
@@ -18,7 +18,7 @@ mais recente e coloque na pasta `mods` do seu perfil Forge 1.20.1 no ZalithLaunc
 - **Receita da engrenagem:** 1 barra de ferro no meio e 4 pepitas de ferro em cruz (em cima, embaixo e dos lados).
 - **Armadura:** botão direito com uma peça de armadura. A peça antiga cai no chão.
 - **Espada:** botão direito com outra espada para trocar.
-- **Tirar armaduras:** agachado + botão direito com a mão vazia.
+- **Tirar armaduras e espada:** agachado + botão direito com a mão vazia.
 - **Curar:** carne de porco crua, assada ou carne podre.
 - Ele te segue (e se teleporta quando fica longe), te defende, ataca quem você atacar,
-  não some, não vira afogado e **continua pegando fogo no sol** (capacete protege).
+  fica 25% mais rápido enquanto tem um alvo, não some, não vira afogado e **continua pegando fogo no sol** (capacete protege).

@@ -2,6 +2,7 @@ package com.carlos.zumbidomesticavel;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import com.carlos.zumbidomesticavel.ia.CacarMonstrosGoal;
 import com.carlos.zumbidomesticavel.ia.DefenderDonoGoal;
@@ -20,6 +21,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.MoveThroughVillageGoal;
@@ -43,10 +45,11 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 public class ZumbiEventos {
 
+    private static final UUID VELOCIDADE_ATAQUE_ID = UUID.fromString("5b0c1c1e-3f7a-4c58-9d3e-2a6b7c8d9e01");
     private static final double VIDA = 30.0D;
     private static final double DANO = 4.0D;
     private static final EquipmentSlot[] ARMADURA = {
-        EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+        EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND
     };
 
     // ------------------------------------------------------------------
@@ -78,6 +81,10 @@ public class ZumbiEventos {
         }
     }
 
+    private static boolean ehCarneCrua(ItemStack item) {
+        return item.is(Items.PORKCHOP) || item.is(Items.BEEF) || item.is(Items.CHICKEN);
+    }
+
     private static boolean ehCarne(ItemStack item) {
         return item.is(Items.PORKCHOP) || item.is(Items.COOKED_PORKCHOP) || item.is(Items.ROTTEN_FLESH);
     }
@@ -87,7 +94,7 @@ public class ZumbiEventos {
     }
 
     private static boolean itemRelevante(ItemStack item) {
-        return ehCarne(item) || ehEngrenagem(item) || item.is(Items.BEDROCK)
+        return ehCarne(item) || ehCarneCrua(item) || ehEngrenagem(item) || item.is(Items.BEDROCK)
             || item.getItem() instanceof ArmorItem || item.getItem() instanceof SwordItem;
     }
 
@@ -95,7 +102,7 @@ public class ZumbiEventos {
         // Zumbi selvagem: só a carne de porco crua faz algo
         if (!ZumbiDados.domesticado(zumbi)) {
             boolean especial = item.is(Items.BEDROCK);
-            if (!item.is(Items.PORKCHOP) && !especial) return InteractionResult.PASS;
+            if (!ehCarneCrua(item) && !especial) return InteractionResult.PASS;
             gastar(jogador, item);
             if (especial || zumbi.getRandom().nextInt(3) == 0) {
                 domesticar(zumbi, jogador);
@@ -323,6 +330,18 @@ public class ZumbiEventos {
         if ((ev.getEntity() instanceof IronGolem || ev.getEntity() instanceof SnowGolem)
                 && ZumbiDados.domesticado(ev.getNewTarget())) {
             ev.setCanceled(true);
+        }
+
+        // Domesticado fica 25% mais rápido só enquanto tem um alvo; sem alvo volta ao normal
+        if (ev.getEntity() instanceof Zombie z && ZumbiDados.domesticado(z)) {
+            AttributeInstance vel = z.getAttribute(Attributes.MOVEMENT_SPEED);
+            if (vel != null) {
+                vel.removeModifier(VELOCIDADE_ATAQUE_ID);
+                if (ev.getNewTarget() != null && !ev.isCanceled()) {
+                    vel.addTransientModifier(new AttributeModifier(VELOCIDADE_ATAQUE_ID, "zd_ataque",
+                        0.25D, AttributeModifier.Operation.MULTIPLY_BASE));
+                }
+            }
         }
     }
 }
