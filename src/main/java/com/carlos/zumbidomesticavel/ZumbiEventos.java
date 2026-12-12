@@ -88,7 +88,9 @@ public class ZumbiEventos {
     }
 
     private static boolean ehCarne(ItemStack item) {
-        return item.is(Items.PORKCHOP) || item.is(Items.COOKED_PORKCHOP) || item.is(Items.ROTTEN_FLESH);
+        // Qualquer carne (porco, vaca, galinha, carneiro, coelho, bacalhau não, carne podre...)
+        var comida = item.getItem().getFoodProperties();
+        return comida != null && comida.isMeat();
     }
 
     private static boolean ehEngrenagem(ItemStack item) {
@@ -154,7 +156,8 @@ public class ZumbiEventos {
         // Curar
         if (ehCarne(item)) {
             if (zumbi.getHealth() < zumbi.getMaxHealth()) {
-                float cura = item.is(Items.COOKED_PORKCHOP) ? 8.0F : 4.0F;
+                var comida = item.getItem().getFoodProperties();
+                float cura = Math.max(4.0F, comida == null ? 4.0F : comida.getNutrition());
                 zumbi.heal(cura);
                 gastar(jogador, item);
                 particulas(zumbi, ParticleTypes.HEART, 3);

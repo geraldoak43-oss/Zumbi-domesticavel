@@ -14,8 +14,8 @@ import net.minecraft.world.entity.monster.Zombie;
 
 /** Desenha o General: maior que o zumbi normal e com os olhos vermelhos que brilham no escuro. */
 public class ZumbiGeneralRenderer extends ZombieRenderer {
-    /** 1.95 blocos (zumbi normal) x 2,05 = cerca de 4 blocos de altura. */
-    private static final float ESCALA = 2.05F;
+    /** 1.95 blocos (zumbi normal) x 1,28 = cerca de 2,5 blocos de altura. */
+    private static final float ESCALA = 1.28F;
 
     public ZumbiGeneralRenderer(EntityRendererProvider.Context contexto) {
         super(contexto);

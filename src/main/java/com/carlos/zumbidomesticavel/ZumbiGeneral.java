@@ -9,8 +9,8 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.Level;
 
 /**
- * O Zumbi General: um zumbi domesticado gigante (4 blocos de altura),
- * 100 de vida e 8 de dano por golpe (4 corações).
+ * O Zumbi General: um zumbi domesticado gigante (2,5 blocos de altura),
+ * 500 de vida e 6 de dano por golpe (3 corações).
  */
 public class ZumbiGeneral extends Zombie {
 
@@ -20,14 +20,14 @@ public class ZumbiGeneral extends Zombie {
 
     public static AttributeSupplier.Builder atributos() {
         return Zombie.createAttributes()
-            .add(Attributes.MAX_HEALTH, 100.0D)
-            .add(Attributes.ATTACK_DAMAGE, 8.0D)
+            .add(Attributes.MAX_HEALTH, 500.0D)
+            .add(Attributes.ATTACK_DAMAGE, 6.0D)
             .add(Attributes.KNOCKBACK_RESISTANCE, 0.6D);
     }
 
     @Override
     protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensoes) {
-        return 3.6F;
+        return 2.3F;
     }
 
     @Override

@@ -41,7 +41,7 @@ public class ZumbiDomesticavel {
     public static final RegistryObject<EntityType<ZumbiGeneral>> GENERAL =
         ENTIDADES.register("zumbi_general", () ->
             EntityType.Builder.of(ZumbiGeneral::new, MobCategory.MONSTER)
-                .sized(1.25F, 4.0F)
+                .sized(0.8F, 2.5F)
                 .clientTrackingRange(10)
                 .build("zumbi_general"));
 

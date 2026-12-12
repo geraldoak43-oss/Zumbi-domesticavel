@@ -26,5 +26,5 @@ mais recente e coloque na pasta `mods` do seu perfil Forge 1.20.1 no ZalithLaunc
 ## Zumbi General
 - **Estrela do General:** uma estrela do Nether preta e vermelha, com brilho. Receita: **estrela do Nether no meio e 8 obsidianas em volta**.
 - Botão direito com a estrela num zumbi domesticado adulto: ele levita, gira e se transforma (cerca de 5 segundos).
-- O **Zumbi General** tem ~4 blocos de altura, olhos vermelhos, **100 de vida**, **4 corações de dano por golpe** e começa com **capacete de ouro com Proteção III**. Segue as mesmas regras do zumbi domesticado (modos, Ficar/Seguir, armadura).
+- O **Zumbi General** tem ~2,5 blocos de altura, olhos vermelhos, **500 de vida**, **3 corações de dano por golpe** e começa com **capacete de ouro com Proteção III**. Segue as mesmas regras do zumbi domesticado (modos, Ficar/Seguir, armadura).
 - **Ressurreição:** enquanto um General seu estiver vivo por perto (até 48 blocos), os outros zumbis seus que morrerem **ressurgem, no máximo 2 vezes cada**.
