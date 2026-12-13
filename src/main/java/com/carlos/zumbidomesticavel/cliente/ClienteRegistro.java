@@ -2,7 +2,6 @@ package com.carlos.zumbidomesticavel.cliente;
 
 import com.carlos.zumbidomesticavel.ZumbiDomesticavel;
 
-import net.minecraft.world.entity.monster.Zombie;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -15,6 +14,6 @@ public final class ClienteRegistro {
 
     @SubscribeEvent
     public static void registrarRenderers(EntityRenderersEvent.RegisterRenderers ev) {
-        ev.<Zombie>registerEntityRenderer(ZumbiDomesticavel.GENERAL.get(), ZumbiGeneralRenderer::new);
+        ev.registerEntityRenderer(ZumbiDomesticavel.GENERAL.get(), ZumbiGeneralRenderer::new);
     }
 }
