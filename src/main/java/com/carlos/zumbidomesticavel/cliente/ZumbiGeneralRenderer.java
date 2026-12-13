@@ -15,7 +15,12 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
  */
 public class ZumbiGeneralRenderer extends GeoEntityRenderer<ZumbiGeneral> {
     public ZumbiGeneralRenderer(EntityRendererProvider.Context contexto) {
-        super(contexto, new DefaultedEntityGeoModel<>(new ResourceLocation(ZumbiDomesticavel.MODID, "zumbi_general"), true));
+        super(contexto, new DefaultedEntityGeoModel<ZumbiGeneral>(new ResourceLocation(ZumbiDomesticavel.MODID, "zumbi_general"), true) {
+            @Override
+            public ResourceLocation getTextureResource(ZumbiGeneral animatable) {
+                return TexturaGeneral.textura();
+            }
+        });
         addRenderLayer(new AutoGlowingGeoLayer<>(this));
         this.shadowRadius = 0.6F;
     }

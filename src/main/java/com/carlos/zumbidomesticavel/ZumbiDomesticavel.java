@@ -19,6 +19,7 @@ import net.minecraftforge.registries.RegistryObject;
 @Mod(ZumbiDomesticavel.MODID)
 public class ZumbiDomesticavel {
     public static final String MODID = "zumbidomesticavel";
+    public static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
 
     public static final DeferredRegister<Item> ITENS = DeferredRegister.create(ForgeRegistries.ITEMS, MODID);
     public static final DeferredRegister<EntityType<?>> ENTIDADES =
