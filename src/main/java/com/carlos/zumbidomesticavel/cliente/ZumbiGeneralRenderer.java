@@ -18,5 +18,6 @@ public class ZumbiGeneralRenderer extends GeoEntityRenderer<ZumbiGeneral> {
         super(contexto, new DefaultedEntityGeoModel<>(new ResourceLocation(ZumbiDomesticavel.MODID, "zumbi_general"), true));
         addRenderLayer(new AutoGlowingGeoLayer<>(this));
         this.shadowRadius = 0.6F;
+        this.withScale(1.25F); // corpo de zumbi (2 blocos) x 1,25 = 2,5 blocos
     }
 }
